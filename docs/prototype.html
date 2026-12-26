@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>わらい山 試作</title>
+<meta name="claude:search" content="長く撮った子どもの動画を家族で囲んで見て、笑ったところで画面をたたくと、笑いが山になり、高い山だけの短い動画が残る iPad アプリの試作。3 つの画面（みんなで見る・わらいの山・できあがり）を触って試せる。珊瑚色の地に、山と水面の絵のモックアップ。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffb8a1,#34140d);--ink:light-dark(#31100a,#ffe9e0);--card:light-dark(#fff3ee,#4a2117);--water:#1673c4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:28px 16px 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+h1,h2{font-family:"Mochiy Pop One","Zen Maru Gothic",sans-serif;font-weight:400}
+h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:.2em 0 .35em}
+.lead{font-size:18px;margin:0 0 14px}
+a{color:inherit;text-underline-offset:3px}
+dl{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px 14px;margin:20px 0;background:var(--card);padding:18px;border-radius:18px}
+dt{font-weight:700}dd{margin:0}dd p{margin:0 0 6px}
+.next{background:var(--ink);color:var(--bg);padding:16px 18px;border-radius:18px}
+.next b{display:block;font-size:18px}
+.small{font-size:13px}
+.pad{background:#17110f;border-radius:30px;padding:14px;box-shadow:0 18px 40px #0004}
+@media(min-width:901px){.pad{position:sticky;top:20px}}
+.screen{background:#fff8f4;color:#31100a;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-height:540px}
+.view{flex:1;display:none;flex-direction:column;padding:14px 16px;gap:10px}.view.on{display:flex}
+.view h2{font-size:22px;line-height:1.3;margin:0}.view p{margin:0}
+.stage{position:relative;border-radius:16px;overflow:hidden;background:#aee3f5;flex:1;min-height:330px}
+.stage svg,.movie svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hit{position:absolute;width:104px;height:104px;border:0;font:700 15px/1.2 "Zen Maru Gothic",sans-serif;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;padding:14px}
+.hit:nth-of-type(1){left:0;top:0;border-radius:0 0 104px 0;text-align:left}
+.hit:nth-of-type(2){right:0;top:0;border-radius:0 0 0 104px;text-align:right}
+.hit:nth-of-type(3){left:0;bottom:0;border-radius:0 104px 0 0;text-align:left}
+.hit:nth-of-type(4){right:0;bottom:0;border-radius:104px 0 0 0;text-align:right}
+.hit:nth-of-type(n+3){display:flex;align-items:flex-end}.hit:nth-of-type(4){justify-content:flex-end}
+.hit.b{filter:brightness(1.35)}
+.ha{position:absolute;font:400 26px "Mochiy Pop One",sans-serif;pointer-events:none;animation:up .9s ease-out forwards;-webkit-text-stroke:5px #fff;paint-order:stroke fill}
+@keyframes up{to{transform:translateY(-70px) rotate(-8deg);opacity:0}}
+.go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.btn{font:700 17px "Zen Maru Gothic",sans-serif;background:#31100a;color:#fff;border:0;border-radius:99px;padding:12px 24px;min-height:48px;cursor:pointer;white-space:nowrap}
+.row{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.time{height:8px;border-radius:9px;background:#f0d9cf;overflow:hidden}.time i{display:block;height:100%;width:0;background:#e2492b}
+#mt{width:100%;height:230px;display:block;border-radius:14px;background:#ffe3d3}
+input[type=range]{width:100%;height:44px;accent-color:var(--water);margin:0}
+.sum{font:400 24px "Mochiy Pop One",sans-serif;font-variant-numeric:tabular-nums}
+.cuts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.cut{background:#ffe3d3;border-radius:14px;overflow:hidden;font-size:14px;font-weight:700}
+.cut svg{display:block;width:100%;aspect-ratio:16/9}.cut div{padding:7px 10px 9px;line-height:1.4}
+.movie{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/8;background:#aee3f5}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px}
+nav{display:flex;border-top:1px solid #f0d9cf;background:#fff}
+nav button{flex:1;font:700 14px "Zen Maru Gothic",sans-serif;background:none;border:0;min-height:56px;cursor:pointer;color:#7d5c52}
+nav button[aria-pressed=true]{color:#c23416;box-shadow:inset 0 3px #c23416}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--water);outline-offset:-3px}
+@media(max-width:560px){.stage{flex:none;min-height:0;aspect-ratio:4/3}.hit{width:84px;height:84px;font-size:13px;padding:10px}.screen{min-height:0}}
+@media(prefers-reduced-motion:reduce){.ha{animation-duration:.01s;animation-delay:.6s}}
+</style></head><body>
+<main>
+<section>
+<p class="small">factory の毎日の試作、2026-12-27、iPad アプリ<br>出どころ: <a href="https://note.com/es0612swift/n/n435e28613e7d">AIで子ども動画を作ったら、家族の時間が増えた</a>（音声 #430、2026-10-13。note は 2026-11-07）</p>
+<h1>わらい山</h1>
+<p class="lead">長く撮った子どもの動画を、家族で囲んで 1 回見る。笑ったところで画面をたたくと、笑いが山になり、高い山だけの短い動画が残る。</p>
+<dl>
+<dt>誰の何を</dt><dd>子どもの動画をつい長く撮るけれど、大事なのはその 1 割くらいで、抜き出さないまま写真アプリに眠らせている親</dd>
+<dt>なぜ iPad</dt><dd>4 人で囲んで、四隅を同時にたたけるから。iPhone だと手がぶつかる</dd>
+<dt>独自性</dt><dd>家族が動画を見返すときに、どこを残すかを AI や親ひとりでなく、その場で笑った人数で決められるのは、調べた範囲ではこれだけ。見る時間がそのまま編集になる</dd>
+<dt>似たもの</dt><dd><p>判定: 似たものはあるが、ずらせる</p>
+<p><a href="https://apps.apple.com/app/id6768401506">Laughify</a>: 動画から笑いの場面を集めるのは同じ。違いは、映っている笑い声をアプリが探すこと。こちらは見ている家族の笑いで決める</p>
+<p><a href="https://apps.apple.com/app/id6768897644">Pulse</a>: 長い動画を短くするのは同じ。違いは、音と絵の盛り上がりを自動で採点すること</p>
+<p><a href="https://apps.apple.com/us/app/id6760323223">TinyTakes</a>: 小さい子の動画から名場面を作るのは同じ。違いは、歩く・踊るなどの動きを AI が見分け、ひとりで選ぶこと</p></dd>
+<dt>売り方</dt><dd>無料で月 2 本まで。買い切り 600 円で何本でも（値段は仮）</dd>
+<dt>作る大きさ</dt><dd>画面 3 つ、動画は端末の中だけ。最初の版はカットしてつなぐだけで、1〜2 週間の見込み。テロップと効果音は入れない</dd>
+<dt>既存アプリと</dt><dd>動画を扱うアプリはまだ無く、重ならない。凝った編集は今までどおり Claude に頼み、こちらは「どこを残すか」だけを受け持つ</dd>
+</dl>
+<div class="next"><b>良さげなら「作って」と返信</b>リポと最初のイシューを用意します。違うなら「なし」か、どこが違うかを一言。</div>
+<p class="small">画面の動画・名前・値段・中身は見た目を確かめるためのサンプルです。</p>
+</section>
+<div class="pad" role="group" aria-label="iPad アプリの試作画面">
+<div class="screen">
+<div class="view on" id="v0">
+<div class="row"><h2>わらったら、たたく！</h2><span id="clock" style="font-weight:700">0:00 / 4:00</span></div>
+<div class="stage" id="stage"><svg id="s0" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label="公園で遊ぶ子と犬の動画"></svg><span id="hits"></span><button class="btn go" id="play">さいせい</button></div>
+<div class="time"><i id="prog"></i></div>
+<p class="small">自分の角をたたいてください。試作では 4 分の動画を 20 秒に早送りし、ほかの家族は自動でたたきます。</p>
+</div>
+<div class="view" id="v1">
+<h2>わらいの山</h2>
+<svg id="mt" role="img" aria-label="時間ごとの笑いの多さ"></svg>
+<label for="lv" style="font-weight:700">水を上げると、低い山が沈んで短くなる</label>
+<input type="range" id="lv" min="5" max="95" value="40">
+<div class="row"><span class="sum" id="sum"></span><button class="btn" id="make">この山で つくる</button></div>
+<p class="small" id="who"></p>
+</div>
+<div class="view" id="v2">
+<div class="row"><h2>こうえんの日</h2><span class="sum" id="len"></span></div>
+<div class="movie"><svg id="s2" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label="できあがった短い動画"></svg><button class="btn go" id="play2">つなげて見る</button></div>
+<div class="cuts" id="cuts"></div>
+<p class="small">元の動画は消しません。短いほうを写真アプリに保存します。</p>
+</div>
+<nav><button id="t0" aria-pressed="true">みんなで見る</button><button id="t1" aria-pressed="false">わらいの山</button><button id="t2" aria-pressed="false">できあがり</button></nav>
+</div></div>
+</main>
+<script>{
+const $=i=>document.getElementById(i),W=[["おねえ","#c2307a"],["おとうと","#1673c4"],["すえっこ","#a85a00"],["おや","#5b3fb5"]];
+const END=60,SPEED=3,fmt=s=>`${Math.floor(s/60)}:${String(Math.round(s)%60).padStart(2,'0')}`;
+// 自動でたたく家族（t は動画の中の位置。1 = 4 秒）
+const auto=[[5,3],[13.6,0],[13.9,1],[14.4,1],[14.2,2],[14.8,3],[15.2,0],[22,2],[28.8,1],[29,0],[29.2,2],[29.5,3],[29.9,2],[30.2,1],[30.6,0],[37,1],[37.6,2],[46.7,0],[46.9,2],[47.1,1],[47.5,2],[47.9,3],[48.4,1],[54,3]].map(([t,w])=>({t,w}));
+let marks=auto.slice(),mine=[],t=0,run=0,last=0,reel=null;
+const cl=(a,b,x)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
+const scene=t=>{
+ const walk=(a,b)=>t>a&&t<b,k=60+cl(0,12,t)*190+cl(16,27,t)*110+cl(32,45,t)*150,mv=walk(0,12)||walk(16,27)||walk(32,45);
+ const s=mv?Math.sin(t*7)*20:0,jump=t>12&&t<13.4?-Math.sin((t-12)/1.4*Math.PI)*60:0,sp=t>13.2&&t<16?1-cl(13.2,16,t):0,fall=cl(45.5,46.3,t)*(1-cl(52,54,t));
+ const hatDog=t>28.3,d=t<27?690:t<28.3?690-cl(27,28.3,t)*290:t<33?400+cl(28.3,33,t)*150:550+Math.sin(t)*12-cl(50,56,t)*60,dl=t>27?Math.sin(t*9)*12:0;
+ const hat=`<path d="M-26 0h62q-4-9-14-9 0-22-22-22T-22-9q0 5-4 9z" fill="#e2492b"/>`;
+ const smile=sp||fall||t>50?`<path d="M2-3q8 12 18 0z" fill="#7a1d12"/>`:`<path d="M5-2q6 5 12 0" stroke="#31100a" stroke-width="3" fill="none"/>`;
+ return `<rect width="640" height="360" fill="#aee3f5"/><circle cx="530" cy="62" r="34" fill="#ffd65c"/><path d="M0 215q110-90 230-20t220-25 190 40v150H0z" fill="#86c98a"/><rect y="255" width="640" height="105" fill="#5fae62"/>
+ <g stroke="#6b4a2f" stroke-width="7" fill="none"><path d="M130 258v-95M165 258v-95M130 185h35M130 212h35M130 238h35"/></g><path d="M160 160q30 0 46 45t52 50" stroke="#ffd65c" stroke-width="15" fill="none"/>
+ <ellipse cx="268" cy="303" rx="66" ry="12" fill="#3f86b8"/>
+ ${sp?[-60,-35,-10,20,45,70].map((x,i)=>`<circle cx="${255+x*(1.6-sp)}" cy="${290-(60+i%2*30)*Math.sin((1-sp)*Math.PI)}" r="${8*sp+3}" fill="#3f86b8"/>`).join(''):''}
+ <g transform="translate(${k} ${292+jump+fall*14}) rotate(${-78*fall})"><g stroke-width="13" stroke-linecap="round"><path d="M-5-42l${-s*.7-3} 42M7-42l${s*.7+3} 42" stroke="#2c4a8a"/><path d="M-10-76l${-14-s*.5} ${jump||fall?-26:26}M12-76l${14+s*.5} ${jump||fall?-26:26}" stroke="#ffd9bf"/></g><rect x="-17" y="-88" width="36" height="50" rx="12" fill="#ffd65c"/><g transform="translate(2 -112)"><circle r="27" fill="#ffd9bf"/><path d="M-27-2a27 27 0 0 1 52-8q-26 2-40-6-2 10-12 14z" fill="#4a2a1a"/><circle cx="6" cy="-6" r="3" fill="#31100a"/><circle cx="19" cy="-6" r="3" fill="#31100a"/>${smile}${hatDog?'':`<g transform="translate(-2 -12)">${hat}</g>`}</g></g>
+ <g transform="translate(${d} 300)"><g stroke="#b9793f" stroke-width="10" stroke-linecap="round"><path d="M-20-20l${dl} 20M22-20l${-dl} 20"/></g><path d="M34-34q20-8 18-26" stroke="#b9793f" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cy="-30" rx="38" ry="19" fill="#d6965a"/><circle cx="-40" cy="-50" r="19" fill="#d6965a"/><path d="M-34-66l14 4-4 20z" fill="#8a5426"/><circle cx="-46" cy="-53" r="3" fill="#31100a"/><circle cx="-58" cy="-46" r="4" fill="#31100a"/>${hatDog?`<g transform="translate(-40 -62) scale(-.8 .8)">${hat}</g>`:''}</g>`};
+const paint=(id,t)=>{$(id).innerHTML=scene(t)};
+$("hits").innerHTML=W.map(([n,c],i)=>`<button class="hit" data-w="${i}" style="background:${c}">${n}</button>`).join('');
+const pop=w=>{const h=$("hits").children[w],a=document.createElement("span"),r=h.getBoundingClientRect(),q=$("stage").getBoundingClientRect();a.className="ha";a.textContent="ハハ";a.style.color=W[w][1];a.style.left=(w%2?r.left-q.left-34:r.right-q.left-20)+"px";a.style.top=(r.top-q.top+44)+"px";$("stage").append(a);setTimeout(()=>a.remove(),950);h.classList.add("b");setTimeout(()=>h.classList.remove("b"),130)};
+const tap=w=>{pop(w);if(run===1)mine.push({t,w})};
+$("hits").addEventListener("pointerdown",e=>{const b=e.target.closest(".hit");if(b)tap(+b.dataset.w)});
+$("hits").addEventListener("click",e=>{const b=e.target.closest(".hit");if(b&&e.detail===0)tap(+b.dataset.w)});
+const step=n=>{if(!run)return;const dt=Math.min(.1,(n-last)/1000);last=n;const p=t;t+=dt*SPEED;
+ if(run===1){auto.forEach(m=>{if(m.t>p&&m.t<=t)pop(m.w)});if(t>=END){t=END;run=0;marks=auto.concat(mine);$("play").textContent="もういちど";$("play").hidden=false;paint("s0",t);prog();setTimeout(()=>{if(!run)show(1)},500);return}paint("s0",t);prog()}
+ else{let c=reel[0];if(t>=c[1]){reel.shift();if(!reel.length){run=0;$("play2").hidden=false;return}t=reel[0][0]}paint("s2",t)}
+ requestAnimationFrame(step)};
+const prog=()=>{$("clock").textContent=`${fmt(t*4)} / 4:00`;$("prog").style.width=t/END*100+"%"};
+const begin=m=>{run=m;last=performance.now();requestAnimationFrame(step)};
+$("play").addEventListener("click",()=>{t=0;mine=[];$("play").hidden=true;begin(1)});
+$("play2").addEventListener("click",()=>{reel=clips().map(c=>c.slice());if(!reel.length)return;t=reel[0][0];$("play2").hidden=true;begin(2)});
+// たたくのは笑った後なので、山は少し前にずらす
+const dens=x=>marks.reduce((a,m)=>a+Math.exp(-(((x-m.t+.8)/1.5)**2)),0);
+const curve=()=>{const a=[];for(let x=0;x<=END;x+=.25)a.push([x,dens(x)]);const m=Math.max(...a.map(p=>p[1]));return a.map(([x,y])=>[x,y/m])};
+const clips=()=>{const L=$("lv").value/100,r=[];let s=null;curve().forEach(([x,y])=>{if(y>=L&&s===null)s=x;if((y<L||x===END)&&s!==null){const a=Math.max(0,s-.5),b=Math.min(END,x+.25),q=r[r.length-1];if(q&&a<=q[1])q[1]=b;else r.push([a,b]);s=null}});return r};
+const total=c=>c.reduce((a,[s,e])=>a+(e-s)*4,0);
+const draw=()=>{const s=$("mt"),w=s.clientWidth||600,h=230,b=h-24,L=$("lv").value/100,X=x=>x/END*w,Y=y=>b-y*(b-26),c=clips(),pts=curve().map(([x,y])=>`${X(x).toFixed(1)} ${Y(y).toFixed(1)}`).join('L');
+ s.setAttribute("viewBox",`0 0 ${w} ${h}`);
+ s.innerHTML=c.map(([a,e])=>`<rect x="${X(a)}" width="${X(e)-X(a)}" height="${b}" fill="#fff8f4"/>`).join('')+`<path d="M0 ${b}L${pts}L${w} ${b}z" fill="#e2492b"/>`+`<path d="M0 ${Y(L)}${Array.from({length:24},()=>`q${w/96} -5 ${w/48} 0t${w/48} 0`).join('')}V${b}H0z" fill="#1673c4" fill-opacity=".72"/>`+`<rect y="${b}" width="${w}" height="24" fill="#fff8f4"/>`+marks.map(m=>`<circle cx="${X(m.t)}" cy="${b-8-m.w*9}" r="3.5" fill="#fff"/>`).join('')+[0,1,2,3,4].map(i=>`<text x="${i/4*w+(i?i>3?-2:0:2)}" y="${h-6}" font-size="13" fill="#31100a" text-anchor="${i?i>3?'end':'middle':'start'}">${i}:00</text>`).join('')+c.map(([a,e])=>`<text x="${X((a+e)/2)}" y="18" font-size="14" font-weight="700" fill="#31100a" text-anchor="middle">のこす</text>`).join('');
+ $("sum").textContent=`4:00 → ${fmt(total(c))}`;
+ $("who").innerHTML=W.map(([n,k],i)=>`<span style="margin-right:14px;white-space:nowrap"><i class="dot" style="background:${k}"></i>${n} ${marks.filter(m=>m.w===i).length} 回</span>`).join('');
+ $("len").textContent=fmt(total(c));
+ $("cuts").innerHTML=c.map(([a,e])=>{const g=marks.filter(m=>m.t>=a&&m.t<=e+1.2),n=new Set(g.map(m=>m.w)).size;return `<div class="cut"><svg viewBox="0 0 640 360" aria-hidden="true">${scene((a+e)/2+.3)}</svg><div>${fmt(a*4)} から ${Math.round((e-a)*4)} 秒<br>${n===4?"全員わらった":n+" 人わらった"}</div></div>`}).join('');
+ if(run!==2&&c.length)paint("s2",(c[0][0]+c[0][1])/2)};
+const show=n=>{if(run){run=0;$("play").hidden=$("play2").hidden=false}[0,1,2].forEach(k=>{$("v"+k).classList.toggle("on",k===n);$("t"+k).setAttribute("aria-pressed",k===n)});if(n)draw()};
+[0,1,2].forEach(k=>$("t"+k).addEventListener("click",()=>show(k)));
+$("lv").addEventListener("input",draw);$("make").addEventListener("click",()=>show(2));
+const ro=new ResizeObserver(()=>{if($("v1").classList.contains("on"))draw()});ro.observe($("mt"));
+paint("s0",8);prog();
+}</script>
+</body></html>
