@@ -12,4 +12,6 @@
 ## 開発
 
 - iPad だけのアプリ。iPadOS 17 以上、SwiftUI / SwiftData / AVFoundation / Swift Testing
-- 作業は Issue ごとに進める。Xcode プロジェクトの土台は #1 で作る
+- プロジェクトの元は `app/project.yml`（XcodeGen）。変えて push すると、`xcodeproj` ワークフローが `app/WaraiYama.xcodeproj` を作り直し、iPad のシミュレーターでテストを流してコミットする
+- 手元の Mac で先に開くなら `cd app && xcodegen generate`
+- 作業は Issue ごとに進める
