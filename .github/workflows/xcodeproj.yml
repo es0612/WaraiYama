@@ -57,13 +57,14 @@ jobs:
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
+          mkdir -p /tmp/shots
           set -o pipefail
           xcodebuild test \
             -project WaraiYama.xcodeproj \
             -scheme WaraiYama \
             -destination "platform=iOS Simulator,id=$UDID" \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 80
+            CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error:|warning:|✘|✔|Test run|TEST' | tail -n 120
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Tests.xcresult" | python3 -I -c '
           import json, sys
           s = json.load(sys.stdin)
@@ -76,10 +77,12 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add app/WaraiYama.xcodeproj
+          mkdir -p shots && cp /tmp/shots/*.png shots/ && git add shots app/WaraiYama.xcodeproj
           if git diff --cached --quiet; then
             echo 'project unchanged'
             exit 0
           fi
           git commit -m "chore: app/project.yml から Xcode プロジェクトを作る（xcodeproj ワークフロー）"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+# 確認2
+# 確認3
