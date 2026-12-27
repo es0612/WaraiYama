@@ -106,7 +106,7 @@ private struct SceneList: View {
     let scenes: [LaughMountain.Scene]
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12, alignment: .top)], spacing: 12) {
             ForEach(scenes, id: \.start) { scene in
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(scene.start.clockText) から \(Int(scene.length.rounded()))秒")
