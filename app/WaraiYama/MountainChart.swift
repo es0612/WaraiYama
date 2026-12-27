@@ -43,15 +43,19 @@ struct MountainChart: View {
                 context.fill(Path(ellipseIn: dot), with: .color(.white))
             }
 
+            var labelsEnd = -Double.infinity
             for scene in scenes {
                 let label = context.resolve(
                     Text("のこす")
                         .font(.system(size: 15, weight: .bold, design: .rounded))
                         .foregroundStyle(Color.ink)
                 )
-                // 帯からはみ出すなら書かない。
-                guard Double(label.measure(in: size).width) <= scene.length * scaleX else { continue }
-                context.draw(label, at: CGPoint(x: (scene.start + scene.end) / 2 * scaleX, y: 16))
+                let center = (scene.start + scene.end) / 2 * scaleX
+                let half = Double(label.measure(in: size).width) / 2
+                // となりの文字と重なるか、図の端で切れるなら書かない。
+                guard center - half > labelsEnd + 4, center - half >= 0, center + half <= width else { continue }
+                context.draw(label, at: CGPoint(x: center, y: 16))
+                labelsEnd = center + half
             }
         }
         .background(Color.card)
