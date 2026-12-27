@@ -1,12 +1,15 @@
 import SwiftUI
 
 /// 笑いの山を見て、水の高さで残す場面を決める画面。
-struct MountainView: View {
+struct MountainView<Actions: View>: View {
     let mountain: LaughMountain
+    /// 見直すなど、この画面から離れるためのボタン。
+    let actions: Actions
     @State private var waterLevel: Double
 
-    init(mountain: LaughMountain, waterLevel: Double = 0.4) {
+    init(mountain: LaughMountain, waterLevel: Double = 0.4, @ViewBuilder actions: () -> Actions) {
         self.mountain = mountain
+        self.actions = actions()
         _waterLevel = State(initialValue: waterLevel)
     }
 
@@ -14,9 +17,22 @@ struct MountainView: View {
         let scenes = mountain.scenes(above: waterLevel)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("わらいの山")
-                    .font(.system(.largeTitle, design: .rounded).bold())
-                    .accessibilityAddTraits(.isHeader)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        title
+                        Spacer(minLength: 12)
+                        actions
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        title
+                        HStack(spacing: 12) { actions }
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        title
+                        actions
+                    }
+                }
+                .buttonStyle(SoftButtonStyle())
                 if mountain.laughs.isEmpty {
                     NoLaughs()
                 } else {
@@ -35,6 +51,13 @@ struct MountainView: View {
         .background(Color.ground, ignoresSafeAreaEdges: .all)
     }
 
+    private var title: some View {
+        Text("わらいの山")
+            .font(.system(.largeTitle, design: .rounded).bold())
+            .fixedSize()
+            .accessibilityAddTraits(.isHeader)
+    }
+
     private func chart(_ scenes: [LaughMountain.Scene]) -> some View {
         VStack(spacing: 6) {
             MountainChart(mountain: mountain, scenes: scenes, waterLevel: waterLevel)
@@ -49,6 +72,12 @@ struct MountainView: View {
             .font(.system(.subheadline, design: .rounded).monospacedDigit())
             .accessibilityHidden(true)
         }
+    }
+}
+
+extension MountainView where Actions == EmptyView {
+    init(mountain: LaughMountain, waterLevel: Double = 0.4) {
+        self.init(mountain: mountain, waterLevel: waterLevel) { EmptyView() }
     }
 }
 

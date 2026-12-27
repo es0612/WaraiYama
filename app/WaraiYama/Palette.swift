@@ -12,6 +12,17 @@ extension Color {
     static let kept = adaptive(light: (1, 0.973, 0.957), dark: (0.451, 0.224, 0.161))
     static let ink = adaptive(light: (0.192, 0.063, 0.039), dark: (1, 0.914, 0.878))
 
+    /// 家族の角の色。上に白い字をのせるので、どれも濃くする。
+    static func member(_ id: FamilyMember.ID) -> Color {
+        let colors: [Color] = [
+            Color(red: 0.761, green: 0.188, blue: 0.478),
+            Color(red: 0.086, green: 0.451, blue: 0.769),
+            Color(red: 0.659, green: 0.353, blue: 0),
+            Color(red: 0.357, green: 0.247, blue: 0.710),
+        ]
+        return colors[id % colors.count]
+    }
+
     private typealias RGB = (red: Double, green: Double, blue: Double)
 
     private static func adaptive(light: RGB, dark: RGB) -> Color {
