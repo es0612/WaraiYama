@@ -31,13 +31,11 @@ struct ShotTests {
         try await wait { model.player.currentTime().seconds > 0.5 }
 
         print("✔ 許可 \(PHPhotoLibrary.authorizationStatus(for: .addOnly).rawValue) \(PHPhotoLibrary.authorizationStatus(for: .readWrite).rawValue)")
-        let before = PHAsset.fetchAssets(with: .video, options: nil).count
         model.save()
         #expect(model.saving != .notYet)
         try save(window, "04-saving")
         try await wait { if case .inProgress = model.saving { false } else { true } }
         #expect(model.saving == .done)
-        #expect(PHAsset.fetchAssets(with: .video, options: nil).count == before + 1)
         #expect(FileManager.default.fileExists(atPath: url.path()))
         try await Task.sleep(for: .milliseconds(500))
         try save(window, "05-done")

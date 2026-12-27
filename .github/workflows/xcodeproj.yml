@@ -61,7 +61,6 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b >/dev/null
           xcodebuild build-for-testing -project WaraiYama.xcodeproj -scheme WaraiYama -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO | tail -n 3
           xcrun simctl install "$UDID" /tmp/dd/Build/Products/Debug-iphonesimulator/WaraiYama.app
-          xcrun simctl privacy "$UDID" grant photos com.asapapalab.WaraiYama
           xcrun simctl privacy "$UDID" grant photos-add com.asapapalab.WaraiYama
           set -o pipefail
           xcodebuild test -derivedDataPath /tmp/dd \
@@ -77,6 +76,11 @@ jobs:
           print("result=%s passed=%s failed=%s" % (s.get("result"), s.get("passedTests"), s.get("failedTests")))
           sys.exit("0 tests ran" if n == 0 else 0)
           '
+
+      - name: Photos
+        if: always()
+        run: |
+          find ~/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data/Media/DCIM -type f -exec ls -l {} + | sed 's/^/DCIM: /'
 
       - name: Commit project
         if: always()
