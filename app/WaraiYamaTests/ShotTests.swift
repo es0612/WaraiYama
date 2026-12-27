@@ -12,32 +12,39 @@ struct ShotTests {
     private let landscape = CGSize(width: 1194, height: 834)
     private let portrait = CGSize(width: 834, height: 1194)
 
-    @Test func shelf() async throws {
+    @Test(.timeLimit(.minutes(3))) func photos() async throws {
         let sample = LaughMountain.sample
         let long = try await park(seconds: Int(sample.duration))
-        let stills = SceneStills(url: long)
         print("✔ 許可 \(PHPhotoLibrary.authorizationStatus(for: .addOnly).rawValue) \(PHPhotoLibrary.authorizationStatus(for: .readWrite).rawValue)")
 
+        try #require(PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized)
         // できあがりを写真アプリに保存する。
         let before = PHAsset.fetchAssets(with: .video, options: nil).count
         let reel = ReelModel(url: long, scenes: sample.scenes(above: 0.4))
         await reel.prepare()
-        reel.save()
+        print("✔ ここまで reel.save()"); reel.save()
         try await wait { if case .inProgress = reel.saving { false } else { true } }
         #expect(reel.saving == .done)
         #expect(PHAsset.fetchAssets(with: .video, options: nil).count == before + 1)
         #expect(FileManager.default.fileExists(atPath: long.path()))
 
         // 写真アプリの動画を、番号で探して開く。
-        var id = ""
+        print("✔ ここまで var id = "); var id = ""
         try await PHPhotoLibrary.shared().performChanges {
             id = PHAssetCreationRequest.creationRequestForAssetFromVideo(atFileURL: long)?.placeholderForCreatedAsset?.localIdentifier ?? ""
         }
-        let found = try await MovieFinder.takeOut(id, duration: sample.duration)
+        print("✔ ここまで let found = tr"); let found = try await MovieFinder.takeOut(id, duration: sample.duration)
         #expect(FileManager.default.fileExists(atPath: found.path()))
-        await #expect(throws: MovieMissing.changed) { try await MovieFinder.takeOut(id, duration: 30) }
+        print("✔ ここまで await #expect("); await #expect(throws: MovieMissing.changed) { try await MovieFinder.takeOut(id, duration: 30) }
         await #expect(throws: MovieMissing.gone) { try await MovieFinder.takeOut("00000000-0000-0000-0000-000000000000/L0/001", duration: 30) }
 
+    }
+
+    @Test(.timeLimit(.minutes(4))) func shelf() async throws {
+        let sample = LaughMountain.sample
+        let long = try await park(seconds: Int(sample.duration))
+        let stills = SceneStills(url: long)
+        let id = "movie"
         let store = try ModelContainer(for: Gathering.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let family = Family(names: ["おねえ", "おとうと", "すえっこ", "おや"]).members
         for (index, day) in [0.0, 3, 9].enumerated() {
