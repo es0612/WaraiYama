@@ -16,11 +16,14 @@ struct GatheringTests {
     @Test func 閉じて開きなおしても同じ山と水の高さになる() throws {
         let store = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
         do {
-            let context = try container(at: store).mainContext
+            // 入れものを先に手放すと、中の書きこみ口が使えなくなる。
+            let first = try container(at: store)
+            let context = first.mainContext
             let gathering = Gathering(movieID: "movie", duration: 120, members: members, laughs: laughs)
             context.insert(gathering)
             gathering.waterLevel = 0.7
             try context.save()
+            withExtendedLifetime(first) {}
         }
         let reopened = try container(at: store)
         let gathering = try #require(try reopened.mainContext.fetch(FetchDescriptor<Gathering>()).first)
