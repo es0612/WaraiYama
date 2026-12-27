@@ -110,6 +110,8 @@ private struct PlayingBar: View {
                     .foregroundStyle(.white)
                     .frame(width: 56, height: 56)
                     .background(.black.opacity(0.45), in: .circle)
+                    // 動画の外の黒い所に重なっても、丸が見えるようにする。
+                    .overlay { Circle().stroke(.white.opacity(0.6), lineWidth: 2) }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("一時停止")

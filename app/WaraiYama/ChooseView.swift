@@ -98,8 +98,9 @@ private struct FamilyEditor: View {
                         .frame(width: 24, height: 24)
                         .accessibilityHidden(true)
                     TextField(
-                        Family.defaultNames[index],
-                        text: Binding(get: { family.names[index] }, set: { family.rename(index, to: $0) })
+                        "\(index + 1)人目の名前",
+                        text: Binding(get: { family.names[index] }, set: { family.rename(index, to: $0) }),
+                        prompt: Text(Family.defaultNames[index]).foregroundStyle(Color.ink.opacity(0.65))
                     )
                     .textFieldStyle(.plain)
                     .submitLabel(.done)
