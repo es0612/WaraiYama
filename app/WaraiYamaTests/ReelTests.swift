@@ -54,6 +54,14 @@ struct ReelTests {
         await #expect(throws: ReelFailure.unreadable) { try await Reel.compose([], from: url) }
     }
 
+    @Test func こわれた動画は作れないと分かる() async throws {
+        let broken = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
+        try Data("これは動画ではない".utf8).write(to: broken)
+        let model = ReelModel(url: broken, scenes: [scene(0, 1)])
+        await model.prepare()
+        #expect(model.phase == .failed(.unreadable))
+    }
+
     @Test func 失敗の理由を分ける() {
         #expect(ReelFailure(AVError(.diskFull)) == .noSpace)
         #expect(ReelFailure(CocoaError(.fileWriteOutOfSpace)) == .noSpace)

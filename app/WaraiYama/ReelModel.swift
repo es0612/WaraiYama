@@ -36,7 +36,7 @@ final class ReelModel {
             player.replaceCurrentItem(with: AVPlayerItem(asset: composition))
             phase = .ready
         } catch {
-            if !Task.isCancelled { phase = .failed(ReelFailure(error)) }
+            if !Task.isCancelled { phase = .failed(.unreadable) }
         }
     }
 
