@@ -84,3 +84,4 @@ jobs:
           fi
           git commit -m "chore: app/project.yml から Xcode プロジェクトを作る（xcodeproj ワークフロー）"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+# 確認2
