@@ -26,6 +26,12 @@ enum MovieShelf {
         return copy
     }
 
+    /// 新しく作る動画の置き場所。
+    static func newFile() throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appending(path: "\(UUID().uuidString).mov")
+    }
+
     /// 使い終わった写しを消す。
     static func clear() {
         try? FileManager.default.removeItem(at: folder)

@@ -78,6 +78,21 @@ struct LaughMountainTests {
         #expect(mountain(duration: 0).scenes(above: 0.4).isEmpty)
     }
 
+    @Test func 場面の頂上は水の高さを変えても動かない() {
+        let mountain = mountain((30, 0), (80, 0), (80, 1), (81, 2))
+        let low = mountain.scenes(above: 0.1).last?.peak
+        #expect(low?.height == 1)
+        #expect(low == mountain.scenes(above: 0.9).last?.peak)
+    }
+
+    @Test func まとめた場面の頂上は高いほう() {
+        // 水が高いので山は2つに割れるが、前後の余白が重なって1つになる。
+        let mountain = mountain((30, 0), (30, 1), (36, 2))
+        let scenes = mountain.scenes(above: 0.45)
+        #expect(scenes.count == 1)
+        #expect(scenes.first?.peak.time == 28)
+    }
+
     // MARK: 笑った人数
 
     @Test func 家族がそろって笑った場面は全員と書く() throws {

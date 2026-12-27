@@ -23,6 +23,8 @@ struct LaughMountain: Equatable, Sendable {
         var start: Double
         var end: Double
         var memberIDs: Set<FamilyMember.ID>
+        /// 場面の中でいちばん高い所。水の高さを変えても動かないので、場面の絵と見分けに使う。
+        var peak: Point
 
         var length: Double { end - start }
     }
@@ -66,11 +68,13 @@ struct LaughMountain: Equatable, Sendable {
             var next = Scene(
                 start: max(0, first.time - Self.leadIn),
                 end: min(duration, last.time + Self.leadOut),
-                memberIDs: Set(laughs.filter { near.contains($0.time) }.map(\.memberID))
+                memberIDs: Set(laughs.filter { near.contains($0.time) }.map(\.memberID)),
+                peak: exposed.reduce(first) { $1.height > $0.height ? $1 : $0 }
             )
             if let previous = scenes.last, next.start <= previous.end {
                 next.start = previous.start
                 next.memberIDs.formUnion(previous.memberIDs)
+                if previous.peak.height >= next.peak.height { next.peak = previous.peak }
                 scenes.removeLast()
             }
             scenes.append(next)
