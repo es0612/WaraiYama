@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [photos, shelf]
+        part: [shelf]
     steps:
       - uses: actions/checkout@v4
 
