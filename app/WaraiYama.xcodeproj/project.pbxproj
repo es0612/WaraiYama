@@ -279,6 +279,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "わらい山";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "笑った場面をつないだ動画を、写真アプリに保存します。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "前に見た会を開くとき、そのとき見た動画を写真アプリから読みます。";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -336,6 +337,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "わらい山";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "笑った場面をつないだ動画を、写真アプリに保存します。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "前に見た会を開くとき、そのとき見た動画を写真アプリから読みます。";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
