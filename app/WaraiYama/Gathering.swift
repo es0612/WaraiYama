@@ -29,6 +29,13 @@ final class Gathering {
         self.waterLevel = waterLevel
     }
 
+    /// 画面の文字は日本語だけなので、iPad の言語によらず日付も日本語にする。
+    var dateText: String {
+        watchedAt.formatted(
+            Date.FormatStyle(locale: Locale(identifier: "ja_JP")).year().month(.wide).day().hour().minute()
+        )
+    }
+
     var mountain: LaughMountain {
         LaughMountain(
             duration: duration,

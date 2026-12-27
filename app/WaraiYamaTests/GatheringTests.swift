@@ -45,6 +45,11 @@ struct GatheringTests {
         #expect(try context.fetch(FetchDescriptor<Gathering>()).map(\.movieID) == ["a"])
     }
 
+    @Test func 日付は日本語で出す() {
+        let gathering = Gathering(watchedAt: Date(timeIntervalSince1970: 1_798_300_800), movieID: nil, duration: 10, members: members, laughs: laughs)
+        #expect(gathering.dateText.hasPrefix("2026年12月2"))
+    }
+
     @Test func 動画の番号が無ければ見つからないと分かる() async {
         await #expect(throws: MovieMissing.gone) { try await MovieFinder.takeOut(nil, duration: 10) }
     }
