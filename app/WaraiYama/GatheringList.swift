@@ -73,6 +73,10 @@ struct GatheringList: View {
 }
 
 struct GatheringCard: View {
+    /// 画面の文字は日本語だけなので、iPad の言語によらず日付も日本語にする。
+    private static let dateFormat = Date.FormatStyle(locale: Locale(identifier: "ja_JP"))
+        .year().month(.wide).day().hour().minute()
+
     let gathering: Gathering
     let isOpening: Bool
     let missing: MovieMissing?
@@ -88,7 +92,7 @@ struct GatheringCard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     cover
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(gathering.watchedAt, format: .dateTime.year().month().day().hour().minute())
+                        Text(gathering.watchedAt, format: Self.dateFormat)
                             .font(.system(.headline, design: .rounded))
                         Text(gathering.names.joined(separator: "、"))
                             .font(.system(.body, design: .rounded))
