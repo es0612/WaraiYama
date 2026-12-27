@@ -87,7 +87,7 @@ struct ReelView<Actions: View>: View {
 }
 
 /// 保存のボタンと、進み具合や失敗の理由。
-private struct SavePanel: View {
+struct SavePanel: View {
     let saving: ReelModel.Saving
     let onSave: () -> Void
 
