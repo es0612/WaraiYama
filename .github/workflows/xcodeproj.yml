@@ -57,13 +57,18 @@ jobs:
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
+          mkdir -p /tmp/shots
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
+          xcodebuild build-for-testing -project WaraiYama.xcodeproj -scheme WaraiYama -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO | tail -n 3
+          xcrun simctl install "$UDID" /tmp/dd/Build/Products/Debug-iphonesimulator/WaraiYama.app
+          xcrun simctl privacy "$UDID" grant photos com.asapapalab.WaraiYama
           set -o pipefail
-          xcodebuild test \
+          xcodebuild test -derivedDataPath /tmp/dd \
             -project WaraiYama.xcodeproj \
             -scheme WaraiYama \
             -destination "platform=iOS Simulator,id=$UDID" \
             -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 80
+            CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error:|warning:|✘|✔|Test run|TEST' | tail -n 120
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Tests.xcresult" | python3 -I -c '
           import json, sys
           s = json.load(sys.stdin)
@@ -72,14 +77,23 @@ jobs:
           sys.exit("0 tests ran" if n == 0 else 0)
           '
 
+      - name: Photos
+        if: always()
+        run: |
+          find ~/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data/Media/DCIM -type f -exec ls -l {} + | sed 's/^/DCIM: /'
+
       - name: Commit project
+        if: always()
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add app/WaraiYama.xcodeproj
+          mkdir -p shots && cp /tmp/shots/*.png shots/ && git add shots app/WaraiYama.xcodeproj
           if git diff --cached --quiet; then
             echo 'project unchanged'
             exit 0
           fi
           git commit -m "chore: app/project.yml から Xcode プロジェクトを作る（xcodeproj ワークフロー）"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+# 確認2
+# 確認3
+# 確認4
