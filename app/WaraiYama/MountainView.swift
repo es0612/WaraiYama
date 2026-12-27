@@ -5,24 +5,24 @@ struct MountainView<Actions: View>: View {
     let mountain: LaughMountain
     /// 場面の絵。無ければ文字だけを出す。
     let stills: SceneStills?
-    /// 残す場面が決まったとき。場面と、そのときの水の高さを渡す。
-    let onMake: ([LaughMountain.Scene], Double) -> Void
+    /// 残す場面が決まったとき。
+    let onMake: ([LaughMountain.Scene]) -> Void
     /// 見直すなど、この画面から離れるためのボタン。
     let actions: Actions
-    @State private var waterLevel: Double
+    @Binding private var waterLevel: Double
 
     init(
         mountain: LaughMountain,
-        waterLevel: Double = 0.4,
+        waterLevel: Binding<Double>,
         stills: SceneStills? = nil,
-        onMake: @escaping ([LaughMountain.Scene], Double) -> Void = { _, _ in },
+        onMake: @escaping ([LaughMountain.Scene]) -> Void = { _ in },
         @ViewBuilder actions: () -> Actions
     ) {
         self.mountain = mountain
         self.stills = stills
         self.onMake = onMake
         self.actions = actions()
-        _waterLevel = State(initialValue: waterLevel)
+        _waterLevel = waterLevel
     }
 
     var body: some View {
@@ -86,7 +86,7 @@ struct MountainView<Actions: View>: View {
     }
 
     private func makeButton(_ scenes: [LaughMountain.Scene]) -> some View {
-        Button("この山でつくる") { onMake(scenes, waterLevel) }
+        Button("この山でつくる") { onMake(scenes) }
             .buttonStyle(MainButtonStyle())
             .fixedSize()
     }
@@ -105,12 +105,6 @@ struct MountainView<Actions: View>: View {
             .font(.system(.subheadline, design: .rounded).monospacedDigit())
             .accessibilityHidden(true)
         }
-    }
-}
-
-extension MountainView where Actions == EmptyView {
-    init(mountain: LaughMountain, waterLevel: Double = 0.4) {
-        self.init(mountain: mountain, waterLevel: waterLevel) { EmptyView() }
     }
 }
 
@@ -164,10 +158,11 @@ private struct LengthSummary: View {
 
 #if DEBUG
 #Preview("サンプル") {
-    MountainView(mountain: .sample)
+    @Previewable @State var waterLevel = 0.4
+    MountainView(mountain: .sample, waterLevel: $waterLevel) { EmptyView() }
 }
 
 #Preview("だれも笑わなかった") {
-    MountainView(mountain: LaughMountain(duration: 240, members: [], laughs: []))
+    MountainView(mountain: LaughMountain(duration: 240, members: [], laughs: []), waterLevel: .constant(0.4)) { EmptyView() }
 }
 #endif

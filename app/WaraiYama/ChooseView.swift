@@ -4,7 +4,10 @@ import SwiftUI
 /// 見る動画と、一緒に見る家族を決める画面。
 struct ChooseView: View {
     @Binding var family: Family
-    let onChoose: (URL) -> Void
+    /// 選んだ動画の写しと、写真アプリの中での番号。
+    let onChoose: (URL, String?) -> Void
+    /// 前に見た会を開くとき。
+    let onOpen: (Gathering, URL) -> Void
 
     private enum Progress {
         case idle, loading, failed
@@ -25,6 +28,7 @@ struct ChooseView: View {
                 }
                 movie
                 FamilyEditor(family: $family)
+                GatheringList(onOpen: onOpen)
             }
             .padding(24)
             .frame(maxWidth: 720)
@@ -48,7 +52,7 @@ struct ChooseView: View {
                 }
                 .frame(minHeight: 60)
             } else {
-                PhotosPicker(selection: $item, matching: .videos, preferredItemEncoding: .current) {
+                PhotosPicker(selection: $item, matching: .videos, preferredItemEncoding: .current, photoLibrary: .shared()) {
                     Label("動画をえらぶ", systemImage: "film")
                 }
                 .buttonStyle(MainButtonStyle())
@@ -69,7 +73,7 @@ struct ChooseView: View {
         let movie = try? await item.loadTransferable(type: PickedMovie.self)
         guard !Task.isCancelled else { return }
         if let movie {
-            onChoose(movie.url)
+            onChoose(movie.url, item.itemIdentifier)
         } else {
             progress = .failed
             // 同じ動画をもう一度えらべるようにする。
@@ -120,6 +124,7 @@ private struct FamilyEditor: View {
 #if DEBUG
 #Preview {
     @Previewable @State var family = Family()
-    ChooseView(family: $family) { _ in }
+    ChooseView(family: $family, onChoose: { _, _ in }, onOpen: { _, _ in })
+        .modelContainer(for: Gathering.self, inMemory: true)
 }
 #endif
