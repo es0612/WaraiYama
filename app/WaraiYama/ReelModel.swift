@@ -55,6 +55,8 @@ final class ReelModel {
         var file: URL?
         defer { file.map { try? FileManager.default.removeItem(at: $0) } }
         do {
+            // 書き出しを待ったあとで断られないように、先にたずねる。
+            try await Reel.askToAddToPhotos()
             let target = try MovieShelf.newFile()
             file = target
             try await Reel.export(composition, to: target) { [weak self] progress in

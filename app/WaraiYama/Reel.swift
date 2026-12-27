@@ -109,10 +109,14 @@ enum Reel {
         guard session.status == .completed else { throw session.error ?? ReelFailure.unknown }
     }
 
-    /// 写真アプリに新しい動画として足す。
-    static func addToPhotos(_ file: URL) async throws {
+    /// 写真アプリに足してよいかをたずねる。
+    static func askToAddToPhotos() async throws {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else { throw ReelFailure.notAllowed }
+    }
+
+    /// 写真アプリに新しい動画として足す。
+    static func addToPhotos(_ file: URL) async throws {
         try await PHPhotoLibrary.shared().performChanges {
             _ = PHAssetCreationRequest.creationRequestForAssetFromVideo(atFileURL: file)
         }

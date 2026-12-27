@@ -30,6 +30,7 @@ struct ShotTests {
         model.player.play()
         try await wait { model.player.currentTime().seconds > 0.5 }
 
+        print("✔ 許可 \(PHPhotoLibrary.authorizationStatus(for: .addOnly).rawValue) \(PHPhotoLibrary.authorizationStatus(for: .readWrite).rawValue)")
         let before = PHAsset.fetchAssets(with: .video, options: nil).count
         model.save()
         #expect(model.saving != .notYet)
@@ -40,6 +41,13 @@ struct ShotTests {
         #expect(FileManager.default.fileExists(atPath: url.path()))
         try await Task.sleep(for: .milliseconds(500))
         try save(window, "05-done")
+
+        let long = try await park(seconds: Int(sample.duration))
+        let longStills = SceneStills(url: long)
+        try await shot(MountainView(mountain: sample, stills: longStills) { Button("もう一度見る") {}; Button("別の動画") {} }, "10-mountain-sample", portrait)
+        let shown = ReelModel(url: long, scenes: sample.scenes(above: 0.4))
+        try await shot(ReelView(model: shown, mountain: sample, stills: longStills) { Button("山にもどる") {}; Button("別の動画") {} }, "11-reel-sample", portrait)
+        try await shot(ReelView(model: ReelModel(url: long, scenes: sample.scenes(above: 0.4)), mountain: sample, stills: longStills) { Button("山にもどる") {}; Button("別の動画") {} }, "12-reel-sample-landscape", landscape)
 
         let many = ReelModel(url: url, scenes: sample.scenes(above: 0.4))
         try await shot(ReelView(model: many, mountain: sample, stills: stills) { Button("山にもどる") {}; Button("別の動画") {} }, "06-portrait-dark", portrait, dark: true)
@@ -57,6 +65,40 @@ struct ShotTests {
             SavePanel(saving: .failed(.notAllowed)) {}
             SavePanel(saving: .failed(.noSpace)) {}
         }.padding(40).background(Color.ground), "09-panels", landscape)
+    }
+
+    /// 見本の写真のための、公園でボールがはねる絵の動画（1秒に2枚）。
+    private func park(seconds: Int) async throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "park.mov")
+        try? FileManager.default.removeItem(at: url)
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 960, AVVideoHeightKey: 540])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
+        writer.add(input)
+        try #require(writer.startWriting())
+        writer.startSession(atSourceTime: .zero)
+        for frame in 0..<(seconds * 2) {
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            var buffer: CVPixelBuffer?
+            CVPixelBufferCreate(nil, 960, 540, kCVPixelFormatType_32BGRA, nil, &buffer)
+            let pixels = try #require(buffer)
+            CVPixelBufferLockBaseAddress(pixels, [])
+            let context = try #require(CGContext(data: CVPixelBufferGetBaseAddress(pixels), width: 960, height: 540, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pixels), space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
+            func fill(_ r: Double, _ g: Double, _ b: Double) { context.setFillColor(red: r, green: g, blue: b, alpha: 1) }
+            fill(0.62, 0.83, 0.93); context.fill(CGRect(x: 0, y: 0, width: 960, height: 540))
+            fill(0.98, 0.85, 0.45); context.fillEllipse(in: CGRect(x: 760, y: 400, width: 90, height: 90))
+            fill(0.45, 0.70, 0.42); context.fill(CGRect(x: 0, y: 0, width: 960, height: 190))
+            fill(0.30, 0.52, 0.33); context.fillEllipse(in: CGRect(x: 60, y: 170, width: 220, height: 220))
+            let t = Double(frame) / 2
+            let x = 480 + 300 * sin(t / 9), y = 120 + 190 * abs(sin(t * 0.7))
+            fill(0.89, 0.36, 0.27); context.fillEllipse(in: CGRect(x: x, y: y, width: 110, height: 110))
+            CVPixelBufferUnlockBaseAddress(pixels, [])
+            adaptor.append(pixels, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 2))
+        }
+        input.markAsFinished()
+        writer.endSession(atSourceTime: CMTime(value: CMTimeValue(seconds), timescale: 1))
+        await writer.finishWriting()
+        return url
     }
 
     private func wait(_ done: () -> Bool) async throws {
