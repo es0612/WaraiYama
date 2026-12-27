@@ -1,0 +1,85 @@
+# app/project.yml（XcodeGen）から app/WaraiYama.xcodeproj を作り、ユニットテストを流し、
+# できたプロジェクトを起動したブランチにコミットする。Mac が無くても Xcode プロジェクトを作れるようにするため。
+# app/project.yml かこのファイルを変えて push すると動く（手動起動もできる）。
+# このワークフローが push したコミットでは、ワークフローは動かない（GITHUB_TOKEN の push は次の run を起こさない）。
+# 非公開リポでは macOS ランナーが有料枠を使う（1 回 5〜10 分 ×10 倍）。PR ごとには動かさない。
+name: xcodeproj
+
+on:
+  push:
+    paths:
+      - app/project.yml
+      - .github/workflows/xcodeproj.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xcodeproj-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        working-directory: app
+        run: |
+          xcodegen generate
+          git status --short
+
+      - name: Pick iPad simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -I -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          def version(rt):
+              m = re.search(r"iOS-(\d+)(?:-(\d+))?", rt)
+              return (int(m.group(1)), int(m.group(2) or 0)) if m else (-1, -1)
+          for runtime in sorted((r for r in devices if "iOS" in r), key=version, reverse=True):
+              for d in sorted(devices[runtime], key=lambda d: d["name"]):
+                  if d["name"].startswith("iPad"):
+                      print(d["udid"]); sys.exit(0)
+          sys.exit("no iPad simulator found")
+          ')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Test
+        working-directory: app
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project WaraiYama.xcodeproj \
+            -scheme WaraiYama \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 80
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Tests.xcresult" | python3 -I -c '
+          import json, sys
+          s = json.load(sys.stdin)
+          n = s.get("passedTests", 0) + s.get("failedTests", 0)
+          print("result=%s passed=%s failed=%s" % (s.get("result"), s.get("passedTests"), s.get("failedTests")))
+          sys.exit("0 tests ran" if n == 0 else 0)
+          '
+
+      - name: Commit project
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/WaraiYama.xcodeproj
+          if git diff --cached --quiet; then
+            echo 'project unchanged'
+            exit 0
+          fi
+          git commit -m "chore: app/project.yml から Xcode プロジェクトを作る（xcodeproj ワークフロー）"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
