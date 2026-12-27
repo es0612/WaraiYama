@@ -52,6 +52,7 @@ struct ShotTests {
         #expect(model.log.laughs.count == 4)
         model.play()
         try await wait { result != nil }
+        #expect(result != nil, "\(model.phase) \(model.time) \(model.duration)")
         let mountain = try #require(result)
         #expect(abs(mountain.duration - 6) < 0.2)
         #expect(mountain.laughedText(for: try #require(mountain.scenes(above: 0.4).first)) == "全員わらった")
