@@ -23,7 +23,6 @@ struct WatchView: View {
         .defersSystemGestures(on: .all)
         .statusBarHidden()
         .task { await model.load() }
-        .task { await model.watchPlayback() }
         .onChange(of: model.phase) { _, phase in
             if phase == .finished {
                 onFinish(model.log.mountain(duration: model.duration, members: members))

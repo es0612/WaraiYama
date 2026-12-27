@@ -16,11 +16,13 @@ final class WatchModel {
     private(set) var log = LaughLog()
     /// 動画の長さ（秒）。
     private(set) var duration = 0.0
+    @ObservationIgnored private var observations: Set<AnyCancellable> = []
 
     init(url: URL) {
         self.url = url
         player = AVPlayer(url: url)
         player.actionAtItemEnd = .pause
+        observePlayback()
     }
 
     /// 動画の中の今の時刻（秒）。
@@ -69,17 +71,34 @@ final class WatchModel {
     }
 
     /// 再生が止まったことに気づき、最後まで見たのか途中なのかを分ける。
-    func watchPlayback() async {
-        for await _ in player.publisher(for: \.timeControlStatus).receive(on: DispatchQueue.main).values {
-            guard phase == .playing, player.timeControlStatus == .paused else { continue }
-            if player.currentItem?.status == .failed {
-                phase = .failed
-            } else if duration - time < 0.3 {
-                phase = .finished
-            } else {
-                // 電話やイヤホンの抜けなど、こちらが止めたのではないとき。
-                phase = .paused
+    private func observePlayback() {
+        NotificationCenter.default
+            .publisher(for: .AVPlayerItemDidPlayToEndTime, object: player.currentItem)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.finish() }
             }
+            .store(in: &observations)
+        player.publisher(for: \.timeControlStatus)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.checkStopped() }
+            }
+            .store(in: &observations)
+    }
+
+    private func finish() {
+        guard phase == .playing || phase == .paused else { return }
+        phase = .finished
+    }
+
+    private func checkStopped() {
+        guard phase == .playing, player.timeControlStatus == .paused else { return }
+        if player.currentItem?.status == .failed {
+            phase = .failed
+        } else if duration - time >= 0.3 {
+            // 電話やイヤホンの抜けなど、こちらが止めたのではないとき。
+            phase = .paused
         }
     }
 
