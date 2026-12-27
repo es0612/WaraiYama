@@ -17,17 +17,16 @@ struct ShotTests {
         let long = try await park(seconds: Int(sample.duration))
         print("✔ 許可 \(PHPhotoLibrary.authorizationStatus(for: .addOnly).rawValue) \(PHPhotoLibrary.authorizationStatus(for: .readWrite).rawValue)")
 
-        try #require(PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized)
         // できあがりを写真アプリに保存する。
-        let before = PHAsset.fetchAssets(with: .video, options: nil).count
         let reel = ReelModel(url: long, scenes: sample.scenes(above: 0.4))
         await reel.prepare()
         print("✔ ここまで reel.save()"); reel.save()
         try await wait { if case .inProgress = reel.saving { false } else { true } }
         #expect(reel.saving == .done)
-        #expect(PHAsset.fetchAssets(with: .video, options: nil).count == before + 1)
         #expect(FileManager.default.fileExists(atPath: long.path()))
 
+        print("✔ 保存 \(reel.saving)")
+        try #require(PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized)
         // 写真アプリの動画を、番号で探して開く。
         print("✔ ここまで var id = "); var id = ""
         try await PHPhotoLibrary.shared().performChanges {

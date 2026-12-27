@@ -68,7 +68,12 @@ jobs:
           xcrun simctl install "$UDID" /tmp/dd/Build/Products/Debug-iphonesimulator/WaraiYama.app
           xcrun simctl privacy "$UDID" grant photos-add com.asapapalab.WaraiYama
           xcrun simctl privacy "$UDID" grant photos com.asapapalab.WaraiYama
-          sqlite3 ~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/TCC/TCC.db "select service,client,auth_value from access" || true
+          DB=~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/TCC/TCC.db
+          sqlite3 -header "$DB" "select * from access where client like '%Warai%'" | sed 's/^/TCCROW /'
+          xcrun simctl shutdown "$UDID"
+          sqlite3 "$DB" "update access set auth_version=2 where client like '%Warai%'"
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
+          sqlite3 "$DB" "select service,auth_value,auth_version from access where client like '%Warai%'" | sed 's/^/TCCROW /'
           (sleep 150; xcrun simctl io "$UDID" screenshot /tmp/shots/sim-${{ matrix.part }}.png) >/dev/null 2>&1 &
           set -o pipefail
           xcodebuild test-without-building -derivedDataPath /tmp/dd "-only-testing:WaraiYamaTests/ShotTests/${{ matrix.part }}()" \
