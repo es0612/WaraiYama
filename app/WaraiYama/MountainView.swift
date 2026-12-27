@@ -1,0 +1,134 @@
+import SwiftUI
+
+/// 笑いの山を見て、水の高さで残す場面を決める画面。
+struct MountainView: View {
+    let mountain: LaughMountain
+    @State private var waterLevel: Double
+
+    init(mountain: LaughMountain, waterLevel: Double = 0.4) {
+        self.mountain = mountain
+        _waterLevel = State(initialValue: waterLevel)
+    }
+
+    var body: some View {
+        let scenes = mountain.scenes(above: waterLevel)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("わらいの山")
+                    .font(.system(.largeTitle, design: .rounded).bold())
+                    .accessibilityAddTraits(.isHeader)
+                if mountain.laughs.isEmpty {
+                    NoLaughs()
+                } else {
+                    chart(scenes)
+                    WaterSlider(level: $waterLevel, scenes: scenes)
+                    LengthSummary(duration: mountain.duration, scenes: scenes)
+                    SceneList(mountain: mountain, scenes: scenes)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 1000)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .foregroundStyle(Color.ink)
+        .background(Color.ground, ignoresSafeAreaEdges: .all)
+    }
+
+    private func chart(_ scenes: [LaughMountain.Scene]) -> some View {
+        VStack(spacing: 6) {
+            MountainChart(mountain: mountain, scenes: scenes, waterLevel: waterLevel)
+                .frame(height: 300)
+            HStack {
+                Text(0.0.clockText)
+                Spacer()
+                Text((mountain.duration / 2).clockText)
+                Spacer()
+                Text(mountain.duration.clockText)
+            }
+            .font(.system(.subheadline, design: .rounded).monospacedDigit())
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+/// だれもたたかなかったとき。
+private struct NoLaughs: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("まだ、山がない")
+                .font(.system(.title2, design: .rounded).bold())
+            Text("動画を見ながら、笑ったところでたたくと、ここに山ができる。")
+                .font(.system(.body, design: .rounded))
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.card, in: .rect(cornerRadius: 18))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// 水の高さを変えるつまみ。
+private struct WaterSlider: View {
+    @Binding var level: Double
+    let scenes: [LaughMountain.Scene]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("水を上げると、低い山が沈んで短くなる")
+                .font(.system(.headline, design: .rounded))
+                .accessibilityHidden(true)
+            // いちばん高い山は、いつも水の上に残す。
+            Slider(value: $level, in: 0.05...0.95) {
+                Text("水の高さ")
+            }
+            .tint(.water)
+            .accessibilityValue("\(Int((level * 100).rounded()))パーセント、\(scenes.count)場面で\(scenes.totalLength.clockText)")
+        }
+    }
+}
+
+/// 元の長さと、残す長さ。
+private struct LengthSummary: View {
+    let duration: Double
+    let scenes: [LaughMountain.Scene]
+
+    var body: some View {
+        Text("\(duration.clockText) → \(scenes.totalLength.clockText)")
+            .font(.system(.title, design: .rounded).bold().monospacedDigit())
+            .accessibilityLabel("\(duration.clockText)の動画が、\(scenes.totalLength.clockText)になる")
+    }
+}
+
+/// 残す場面の一覧。
+private struct SceneList: View {
+    let mountain: LaughMountain
+    let scenes: [LaughMountain.Scene]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12, alignment: .top)], spacing: 12) {
+            ForEach(scenes, id: \.start) { scene in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(scene.start.clockText) から \(Int(scene.length.rounded()))秒")
+                        .font(.system(.headline, design: .rounded).monospacedDigit())
+                    Text(mountain.laughedText(for: scene))
+                        .font(.system(.body, design: .rounded))
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.card, in: .rect(cornerRadius: 14))
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+#if DEBUG
+#Preview("サンプル") {
+    MountainView(mountain: .sample)
+}
+
+#Preview("だれも笑わなかった") {
+    MountainView(mountain: LaughMountain(duration: 240, members: [], laughs: []))
+}
+#endif
