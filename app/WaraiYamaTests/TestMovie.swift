@@ -13,7 +13,9 @@ enum TestMovie {
         let sound = try makeSound(seconds: seconds)
         let composition = AVMutableComposition()
         for (url, type) in [(picture, AVMediaType.video), (sound, .audio)] {
-            let source = try #require(try await AVURLAsset(url: url).loadTracks(withMediaType: type).first)
+            let asset = AVURLAsset(url: url)
+            defer { withExtendedLifetime(asset) {} }
+            let source = try #require(try await asset.loadTracks(withMediaType: type).first)
             let track = try #require(composition.addMutableTrack(withMediaType: type, preferredTrackID: kCMPersistentTrackID_Invalid))
             let range = try await source.load(.timeRange)
             try track.insertTimeRange(range, of: source, at: .zero)

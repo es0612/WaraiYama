@@ -34,6 +34,8 @@ enum ReelFailure: Error, Equatable {
 enum Reel {
     static func compose(_ scenes: [LaughMountain.Scene], from url: URL) async throws -> AVComposition {
         let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+        // トラックは元の動画を弱くしか持たない。つなぎ終わる前に元が消えると失敗するので、最後まで残す。
+        defer { withExtendedLifetime(asset) {} }
         guard let video = try await asset.loadTracks(withMediaType: .video).first else { throw ReelFailure.unreadable }
         let (videoRange, transform) = try await video.load(.timeRange, .preferredTransform)
         // iPhone の動画には立体音響など音が2つ入っていることがある。ふだん鳴るほうだけを使う。
@@ -87,6 +89,8 @@ enum Reel {
         guard let session = AVAssetExportSession(asset: composition, presetName: preset) else {
             throw ReelFailure.unreadable
         }
+        // 取り消しは、別の場所から呼んでよいと決まっている。
+        nonisolated(unsafe) let exporting = session
         session.outputURL = file
         session.outputFileType = .mov
         let reporting = Task { @MainActor in
@@ -99,7 +103,7 @@ enum Reel {
         await withTaskCancellationHandler {
             await session.export()
         } onCancel: {
-            session.cancelExport()
+            exporting.cancelExport()
         }
         try Task.checkCancellation()
         guard session.status == .completed else { throw session.error ?? ReelFailure.unknown }
