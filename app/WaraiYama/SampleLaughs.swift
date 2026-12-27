@@ -1,7 +1,8 @@
+#if DEBUG
 import Foundation
 
 extension LaughMountain {
-    /// 画面を確かめるためのサンプル。#3 で本物の記録に置きかえる。
+    /// プレビューとテストで、画面を確かめるためのサンプル。
     static let sample = LaughMountain(
         duration: 240,
         members: [
@@ -17,3 +18,4 @@ extension LaughMountain {
         ].map { Laugh(time: $0.0, memberID: $0.1) }
     )
 }
+#endif
