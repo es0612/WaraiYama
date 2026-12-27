@@ -3,12 +3,24 @@ import SwiftUI
 /// 笑いの山を見て、水の高さで残す場面を決める画面。
 struct MountainView<Actions: View>: View {
     let mountain: LaughMountain
+    /// 場面の絵。無ければ文字だけを出す。
+    let stills: SceneStills?
+    /// 残す場面が決まったとき。場面と、そのときの水の高さを渡す。
+    let onMake: ([LaughMountain.Scene], Double) -> Void
     /// 見直すなど、この画面から離れるためのボタン。
     let actions: Actions
     @State private var waterLevel: Double
 
-    init(mountain: LaughMountain, waterLevel: Double = 0.4, @ViewBuilder actions: () -> Actions) {
+    init(
+        mountain: LaughMountain,
+        waterLevel: Double = 0.4,
+        stills: SceneStills? = nil,
+        onMake: @escaping ([LaughMountain.Scene], Double) -> Void = { _, _ in },
+        @ViewBuilder actions: () -> Actions
+    ) {
         self.mountain = mountain
+        self.stills = stills
+        self.onMake = onMake
         self.actions = actions()
         _waterLevel = State(initialValue: waterLevel)
     }
@@ -38,8 +50,18 @@ struct MountainView<Actions: View>: View {
                 } else {
                     chart(scenes)
                     WaterSlider(level: $waterLevel, scenes: scenes)
-                    LengthSummary(duration: mountain.duration, scenes: scenes)
-                    SceneList(mountain: mountain, scenes: scenes)
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            length(scenes)
+                            Spacer(minLength: 12)
+                            makeButton(scenes)
+                        }
+                        VStack(alignment: .leading, spacing: 12) {
+                            length(scenes)
+                            makeButton(scenes)
+                        }
+                    }
+                    SceneList(mountain: mountain, scenes: scenes, stills: stills)
                 }
             }
             .padding(24)
@@ -56,6 +78,17 @@ struct MountainView<Actions: View>: View {
             .font(.system(.largeTitle, design: .rounded).bold())
             .fixedSize()
             .accessibilityAddTraits(.isHeader)
+    }
+
+    private func length(_ scenes: [LaughMountain.Scene]) -> some View {
+        LengthSummary(duration: mountain.duration, scenes: scenes)
+            .fixedSize()
+    }
+
+    private func makeButton(_ scenes: [LaughMountain.Scene]) -> some View {
+        Button("この山でつくる") { onMake(scenes, waterLevel) }
+            .buttonStyle(MainButtonStyle())
+            .fixedSize()
     }
 
     private func chart(_ scenes: [LaughMountain.Scene]) -> some View {
@@ -126,29 +159,6 @@ private struct LengthSummary: View {
         Text("\(duration.clockText) → \(scenes.totalLength.clockText)")
             .font(.system(.title, design: .rounded).bold().monospacedDigit())
             .accessibilityLabel("\(duration.clockText)の動画が、\(scenes.totalLength.clockText)になる")
-    }
-}
-
-/// 残す場面の一覧。
-private struct SceneList: View {
-    let mountain: LaughMountain
-    let scenes: [LaughMountain.Scene]
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12, alignment: .top)], spacing: 12) {
-            ForEach(scenes, id: \.start) { scene in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(scene.start.clockText) から \(Int(scene.length.rounded()))秒")
-                        .font(.system(.headline, design: .rounded).monospacedDigit())
-                    Text(mountain.laughedText(for: scene))
-                        .font(.system(.body, design: .rounded))
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.card, in: .rect(cornerRadius: 14))
-                .accessibilityElement(children: .combine)
-            }
-        }
     }
 }
 
